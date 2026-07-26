@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.oms</groupId>
+    <artifactId>order-management-system</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>Order Management System</name>
+    <description>
+        Sistema di gestione ordini a microservizi, orchestrato con pattern SAGA
+        coreografata su Kafka. Progetto portfolio per dimostrare event-driven
+        architecture e database-per-service.
+    </description>
+
+    <!--
+        I moduli vengono dichiarati man mano che ogni servizio viene creato,
+        uno alla volta. Un multi-modulo con moduli "vuoti"/non ancora creati
+        romperebbe la build del reactor Maven, quindi qui la lista resta
+        allineata a ciò che esiste davvero nel repo in ogni momento.
+    -->
+    <modules>
+        <module>order-service</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Versioni centralizzate: ogni modulo eredita queste versioni senza doverle ripetere -->
+        <spring-boot.version>3.4.1</spring-boot.version>
+        <testcontainers.version>1.20.4</testcontainers.version>
+        <lombok.version>1.18.36</lombok.version>
+    </properties>
+
+    <!--
+        Import del BOM spring-boot-dependencies invece di ereditare da
+        spring-boot-starter-parent: questo pom "parent" è di tipo aggregatore
+        (packaging=pom) per il multi-modulo Maven, non un'applicazione Spring
+        Boot a sé stante. Se ereditasse da spring-boot-starter-parent, ogni
+        modulo figlio erediterebbe transitivamente anche da lì, creando una
+        catena di ereditarietà Maven invece di una gestione delle versioni
+        via import del BOM: quest'ultima è più flessibile (permette anche di
+        importare altri BOM, es. Testcontainers) ed è il pattern che ci si
+        aspetta in un contesto enterprise con parent pom aziendali condivisi.
+    -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <!--
+                            Con spring-boot-starter-parent questo sarebbe già
+                            attivo di default. Senza, i nomi dei parametri dei
+                            metodi non sopravvivono alla compilazione: Spring
+                            MVC non riesce a risolvere @PathVariable UUID id
+                            (senza nome esplicito) via reflection e lancia
+                            IllegalArgumentException a runtime. Va abilitato
+                            esplicitamente qui, un'altra conseguenza diretta
+                            della scelta di non ereditare da
+                            spring-boot-starter-parent.
+                        -->
+                        <parameters>true</parameters>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                                <version>${lombok.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>

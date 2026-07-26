@@ -1,0 +1,67 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: order-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders_db
+    username: order_user
+    password: order_pass
+
+  jpa:
+    open-in-view: false
+    # Lo schema lo governa Flyway (vedi sotto): Hibernate si limita a
+    # validare che le entity mappate corrispondano allo schema reale,
+    # senza mai modificarlo.
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # acks=all + idempotence: il producer aspetta l'ack da tutte le
+      # repliche in-sync e Kafka deduplica automaticamente eventuali
+      # invii ripetuti dovuti a retry di rete. Questo è idempotenza a
+      # livello di consegna producer -> broker: NON garantisce che un
+      # consumer non riceva comunque lo stesso messaggio due volte (per
+      # quello serve idempotenza lato consumer, rilevante quando
+      # costruiremo inventory-service/payment-service).
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Senza questo, JsonSerializer aggiunge un header __TypeId__ con
+        # il nome completo della classe Java del producer (es.
+        # com.oms.orderservice.event.OrderCreatedEvent). Un consumer in
+        # un altro servizio non ha quella classe sul classpath (e non
+        # deve averla, vedi il commento in OrderCreatedEvent): disattivato
+        # per pubblicare JSON "puro", senza metadati Java.
+        spring.json.add.type.headers: false
+
+oms:
+  kafka:
+    topics:
+      order-events: order-events
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.oms.orderservice: DEBUG
